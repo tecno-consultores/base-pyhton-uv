@@ -1,5 +1,7 @@
 # base-python-uv
 
+[![Descargas de Docker](https://img.shields.io/docker/pulls/sinfallas/base-python-uv?style=flat&logo=docker&color=blue)](https://hub.docker.com/r/sinfallas/base-python-uv)
+
 A Python (Debian) Docker image with UV and RUFF. The tag corresponds to the python version
 
 List of installed S.O. packages:
