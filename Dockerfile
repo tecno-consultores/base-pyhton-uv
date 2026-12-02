@@ -16,7 +16,8 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 COPY --from=uv-bin /uv /uvx /usr/local/bin/
 COPY --from=ruff-bin /ruff /usr/local/bin/
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ENV HOME=/tmp \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -67,18 +68,26 @@ RUN --mount=type=cache,id=uv-cache-${TARGETARCH},target=/root/.cache/uv,sharing=
     && SITE_PKG="$(python3 -c 'import site; print(site.getsitepackages()[0])')" \
     && find "${SITE_PKG}/pip/_vendor" -mindepth 1 ! -name '__init__.py' -exec rm -rf {} + \
     && sed -i 's/^DEBUNDLED = False$/DEBUNDLED = True/' "${SITE_PKG}/pip/_vendor/__init__.py" \
+    && if [ -f "${SITE_PKG}/mutmut/__main__.py" ]; then \
+         sed -i 's/item\._nodeid/item.nodeid/g' "${SITE_PKG}/mutmut/__main__.py"; \
+         python3 -m compileall -q "${SITE_PKG}/mutmut"; \
+       fi \
     && python3 -m compileall -q "${SITE_PKG}/pip/_vendor" \
     && chmod -R a+rX /usr/local/bin /usr/local/lib/python* \
     && chown -R 10001:10001 /app /home/appuser \
     && rm -rf /tmp/*
 
-ARG BUILD_DATE
-LABEL org.opencontainers.image.authors="Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)" \
+ARG BUILD_DATE=""
+LABEL org.opencontainers.image.title="sinfallas/base-python-uv" \
+      org.opencontainers.image.authors="Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)" \
       org.opencontainers.image.description="Base Python ${PY_VERSION} QA-11X v2 image with uv, ruff, AI evals, Pact, pip-audit and OCR" \
-      org.opencontainers.image.source="https://hub.docker.com/r/sinfallas/base-python-uv" \
+      org.opencontainers.image.source="https://github.com/tecno-consultores/base-pyhton-uv" \
+      org.opencontainers.image.url="https://hub.docker.com/r/sinfallas/base-python-uv" \
       org.opencontainers.image.licenses="GPL-2.0-only" \
       org.opencontainers.image.version="${PY_VERSION}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 
 USER 10001:10001
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD python3 --version >/dev/null && uv --version >/dev/null && ruff --version >/dev/null && pytest --version >/dev/null || exit 1
 CMD ["/bin/bash"]
