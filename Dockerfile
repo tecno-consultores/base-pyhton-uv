@@ -1,35 +1,48 @@
-ARG PYTHON_VERSION=3.14
+ARG PY_VERSION=3.15
 ARG BASE_RUNTIME_DISTRO=slim-trixie
+ARG UV_VERSION=latest
+ARG RUFF_VERSION=latest
 
-FROM python:${PYTHON_VERSION}-${BASE_RUNTIME_DISTRO}
+FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv-bin
+FROM ghcr.io/astral-sh/ruff:${RUFF_VERSION} AS ruff-bin
+
+FROM python:${PY_VERSION}-${BASE_RUNTIME_DISTRO}
+
+ARG PY_VERSION
+ARG TARGETARCH
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
-COPY --from=ghcr.io/astral-sh/ruff:latest /ruff /usr/local/bin/
+COPY --from=uv-bin /uv /uvx /usr/local/bin/
+COPY --from=ruff-bin /ruff /usr/local/bin/
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
-    UV_PYTHON=python${PYTHON_VERSION} \
+    UV_PYTHON=python${PY_VERSION} \
     UV_CACHE_DIR=/tmp/uv-cache \
     DEEPEVAL_TELEMETRY_OPT_OUT=YES
 
 WORKDIR /app
 
-RUN DEBIAN_FRONTEND=noninteractive apt-get update -qq \
-    && DEBIAN_FRONTEND=noninteractive apt-get -y dist-upgrade \
-    && DEBIAN_FRONTEND=noninteractive apt-get -y install --no-install-recommends --no-install-suggests \
+RUN --mount=type=cache,id=apt-cache-${TARGETARCH},target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,id=apt-lists-${TARGETARCH},target=/var/lib/apt/lists,sharing=locked \
+    if [ -f /etc/apt/apt.conf.d/docker-clean ]; then mv /etc/apt/apt.conf.d/docker-clean /tmp/docker-clean; fi \
+    && export DEBIAN_FRONTEND=noninteractive \
+    && apt-get update -qq \
+    && apt-get -y dist-upgrade \
+    && apt-get -y install --no-install-recommends --no-install-suggests \
         gnupg build-essential gettext ca-certificates curl git zip unzip wget nano tesseract-ocr \
-    && apt-get clean \
-    && DEBIAN_FRONTEND=noninteractive apt-get -y autoremove --purge \
-    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /tmp/*
+    && apt-get -y autoremove --purge \
+    && if [ -f /tmp/docker-clean ]; then mv /tmp/docker-clean /etc/apt/apt.conf.d/docker-clean; fi \
+    && rm -rf /tmp/*
 
-RUN groupadd -g 10001 appgroup \
+RUN --mount=type=cache,id=uv-cache-${TARGETARCH},target=/root/.cache/uv,sharing=shared \
+    groupadd -g 10001 appgroup \
     && useradd -u 10001 -g appgroup -m -d /home/appuser -s /usr/sbin/nologin appuser \
-    && uv pip install --system --no-cache --upgrade \
+    && UV_CACHE_DIR=/root/.cache/uv uv pip install --system --upgrade \
         "pip>=26.3" \
         "setuptools>=82" \
         "wheel" \
@@ -57,13 +70,14 @@ RUN groupadd -g 10001 appgroup \
     && python3 -m compileall -q "${SITE_PKG}/pip/_vendor" \
     && chmod -R a+rX /usr/local/bin /usr/local/lib/python* \
     && chown -R 10001:10001 /app /home/appuser \
-    && rm -rf /root/.cache /tmp/*
+    && rm -rf /tmp/*
 
 ARG BUILD_DATE
 LABEL org.opencontainers.image.authors="Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)" \
-      org.opencontainers.image.description="Base Python 3.14 QA-11X v2 image with uv, ruff, AI evals, Pact, pip-audit and OCR" \
+      org.opencontainers.image.description="Base Python ${PY_VERSION} QA-11X v2 image with uv, ruff, AI evals, Pact, pip-audit and OCR" \
       org.opencontainers.image.source="https://hub.docker.com/r/sinfallas/base-python-uv" \
       org.opencontainers.image.licenses="GPL-2.0-only" \
+      org.opencontainers.image.version="${PY_VERSION}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 
 USER 10001:10001
