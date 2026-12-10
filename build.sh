@@ -156,6 +156,8 @@ auditar_trivy_config() {
   docker run --rm --restart=no --network none \
     -v "${SCRIPT_DIR}:/src:ro" \
     "$TRIVY_IMAGE" config \
+    --skip-check-update \
+    --skip-version-check \
     --file-patterns 'dockerfile:^Dockerfile.*$' \
     --severity HIGH,CRITICAL \
     --exit-code 1 \
@@ -269,6 +271,7 @@ validar_imagen() {
     -v /var/run/docker.sock:/var/run/docker.sock:ro \
     -v qa11x_trivy_cache:/root/.cache/trivy \
     "$TRIVY_IMAGE" image \
+    --skip-version-check \
     --db-repository "$TRIVY_DB_REPOS" \
     --java-db-repository "$TRIVY_JAVA_DB_REPOS" \
     --severity HIGH,CRITICAL \

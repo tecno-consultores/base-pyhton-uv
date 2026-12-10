@@ -40,10 +40,14 @@ RUN --mount=type=cache,id=apt-cache-${TARGETARCH},target=/var/cache/apt,sharing=
     && if [ -f /tmp/docker-clean ]; then mv /tmp/docker-clean /etc/apt/apt.conf.d/docker-clean; fi \
     && rm -rf /tmp/*
 
-RUN --mount=type=cache,id=uv-cache-${TARGETARCH},target=/root/.cache/uv,sharing=shared \
+RUN --mount=type=cache,id=uv-cache-${TARGETARCH},target=/root/.cache/uv,sharing=locked \
     groupadd -g 10001 appgroup \
     && useradd -u 10001 -g appgroup -m -d /home/appuser -s /usr/sbin/nologin appuser \
-    && UV_CACHE_DIR=/root/.cache/uv uv pip install --system --upgrade \
+    && UV_CACHE_DIR=/root/.cache/uv \
+       UV_HTTP_TIMEOUT=120 \
+       UV_HTTP_RETRIES=5 \
+       UV_CONCURRENT_DOWNLOADS=8 \
+       uv pip install --system --upgrade \
         "pip>=26.3" \
         "setuptools>=82" \
         "wheel" \
