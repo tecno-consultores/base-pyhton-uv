@@ -59,10 +59,12 @@ RUN --mount=type=cache,id=uv-cache-${TARGETARCH},target=/root/.cache/uv,sharing=
         "pytest-cov" \
         "pytest-asyncio" \
         "mypy" \
+        "pyrefly" \
         "bandit" \
         "radon" \
         "mutmut" \
         "pip-audit" \
+        "cyclonedx-bom" \
         "deepeval>=4.0; python_version < '3.16'" \
         "pact-python; python_version < '3.16'" \
         "pypdf" \
@@ -84,7 +86,7 @@ RUN --mount=type=cache,id=uv-cache-${TARGETARCH},target=/root/.cache/uv,sharing=
 ARG BUILD_DATE=""
 LABEL org.opencontainers.image.title="sinfallas/base-python-uv" \
       org.opencontainers.image.authors="Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)" \
-      org.opencontainers.image.description="Base Python ${PY_VERSION} QA-11X v2 image with uv, ruff, AI evals, Pact, pip-audit and OCR" \
+      org.opencontainers.image.description="Base Python ${PY_VERSION} QA-11X v2 image with uv, ruff, mypy, pyrefly, cyclonedx-py, AI evals, Pact, pip-audit and OCR" \
       org.opencontainers.image.source="https://github.com/tecno-consultores/base-pyhton-uv" \
       org.opencontainers.image.url="https://hub.docker.com/r/sinfallas/base-python-uv" \
       org.opencontainers.image.licenses="GPL-2.0-only" \
@@ -93,5 +95,5 @@ LABEL org.opencontainers.image.title="sinfallas/base-python-uv" \
 
 USER 10001:10001
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD python3 --version >/dev/null && uv --version >/dev/null && ruff --version >/dev/null && pytest --version >/dev/null || exit 1
+  CMD python3 --version >/dev/null && uv --version >/dev/null && ruff --version >/dev/null && pyrefly --version >/dev/null && cyclonedx-py --version >/dev/null && pytest --version >/dev/null || exit 1
 CMD ["/bin/bash"]

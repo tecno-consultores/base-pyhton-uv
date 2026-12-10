@@ -220,6 +220,8 @@ validar_imagen() {
       [[ "$py_out" == "Python ${EXPECTED_PY}."* ]]
       uv --version >/dev/null
       ruff --version >/dev/null
+      pyrefly --version >/dev/null
+      cyclonedx-py --version >/dev/null
       pytest --version >/dev/null
     '
 
@@ -239,6 +241,9 @@ validar_imagen() {
       ruff check src tests/test_calculator.py tests/test_tooling_runtime.py
       ruff format --check src tests/test_calculator.py tests/test_tooling_runtime.py
       mypy --strict --cache-dir=/tmp/mypy-cache src tests/test_calculator.py tests/test_tooling_runtime.py
+      pyrefly check --search-path src src/qa_smoke/calculator.py tests/test_calculator.py
+      cyclonedx-py environment --of JSON -o /tmp/sbom.cdx.json
+      [[ -s /tmp/sbom.cdx.json ]]
       bandit -q -r src
       radon_out="$(radon cc -s -n B src)"
       if [[ -n "$radon_out" ]]; then
@@ -258,6 +263,10 @@ validar_imagen() {
       fi
       if mypy --strict --cache-dir=/tmp/mypy-cache tests/negative_fixtures/bad_types.py >/dev/null 2>&1; then
         echo "ERROR: mypy no falló con bad_types.py" >&2
+        exit 1
+      fi
+      if pyrefly check tests/negative_fixtures/bad_types.py >/dev/null 2>&1; then
+        echo "ERROR: pyrefly no falló con bad_types.py" >&2
         exit 1
       fi
       if ruff check tests/negative_fixtures/bad_style.py >/dev/null 2>&1; then

@@ -34,6 +34,20 @@ def test_preinstalled_tooling_imports_and_cli() -> None:
         text=True,
     )
     assert "pip-audit" in audit_res.stdout
+    pyrefly_res = subprocess.run(
+        ["pyrefly", "--version"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "pyrefly" in pyrefly_res.stdout.lower()
+    cdx_res = subprocess.run(
+        ["cyclonedx-py", "--version"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert cdx_res.stdout.strip() != ""
     if sys.version_info < (3, 16):
         assert importlib.import_module("deepeval") is not None
         assert importlib.import_module("pact") is not None
