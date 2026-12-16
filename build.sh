@@ -44,6 +44,11 @@ Opciones:
   -h, --help       Muestra esta ayuda.
 
 Versiones soportadas (opcional, por defecto todas): ${DEFAULT_VERSIONS[*]}
+
+Ejemplos:
+  ${BASH_SOURCE[0]} --check
+  ${BASH_SOURCE[0]} --validate-only 3.15
+  ${BASH_SOURCE[0]} --arm64-check
 EOF
 }
 
@@ -276,8 +281,11 @@ validar_imagen() {
         echo "ERROR: ruff no falló con bad_style.py" >&2
         exit 1
       fi
-      # Offline Wave 5 probes: squawk PG17, cosign v3 offline detached bundle, zizmor offline
+      # Offline Wave 5 trimodal probes: virgin (empty SQL), nominal (safe SQL + cosign sign/verify), degraded (bad SQL + tampered cosign)
       mkdir -p /tmp/w5-smoke
+      : > /tmp/w5-smoke/virgin.sql
+      squawk --pg-version 17 --reporter json /tmp/w5-smoke/virgin.sql >/tmp/w5-smoke/virgin.json
+      grep -q "^\[\]$" /tmp/w5-smoke/virgin.json
       printf "CREATE INDEX idx_users_email ON users (email);\n" > /tmp/w5-smoke/bad.sql
       printf "SET lock_timeout = '\''5s'\'';\nSET statement_timeout = '\''30s'\'';\nCREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_email ON users (email);\n" > /tmp/w5-smoke/good.sql
       if squawk --pg-version 17 --reporter json /tmp/w5-smoke/bad.sql >/tmp/w5-smoke/bad.json 2>&1; then

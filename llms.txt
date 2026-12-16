@@ -1,0 +1,36 @@
+# sinfallas/base-python-uv (AI Agent Reference)
+
+> Non-root (`10001:10001`), multi-arch (`linux/amd64`, `linux/arm64`), air-gapped Python QA-11X base image (`Debian slim-trixie`, `GPL-2.0-only`). Source repo: `tecno-consultores/base-pyhton-uv`.
+
+## Canonical Tags & Runtime Contract
+- Default QA-11X tag: `sinfallas/base-python-uv:3.15` (also `:latest`, `:3.14`, `:3.13`, `:3.12`, `:3.11`).
+- Runtime invariants: `USER 10001:10001`, `HOME=/tmp`, `UV_PYTHON_DOWNLOADS=never`, `DEEPEVAL_TELEMETRY_OPT_OUT=YES`, `Trivy HIGH/CRITICAL = 0`.
+- Compatible with `--network none --read-only --tmpfs /tmp:rw,exec,nosuid,nodev --cap-drop=ALL --security-opt=no-new-privileges:true -u "$(id -u):$(id -g)"`.
+
+## Bundled CLI Tools
+- Python QA: `python3`, `uv`, `uvx`, `ruff`, `mypy`, `pyrefly`, `pytest`, `pytest-cov`, `pytest-asyncio`, `bandit`, `radon`, `mutmut`, `pip-audit`, `cyclonedx-py`.
+- Security & Wave 5 binaries (`/usr/local/bin/`):
+  - `squawk v2.75.0` (SHA-256 static musl): PG17 migration linter (`squawk --pg-version 17 --reporter json <file.sql>`).
+  - `cosign v3.1.6` (compiled with Go `1.27+`, patched `x/net` & `klauspost/compress`, `0` CVEs): offline detached Sigstore v0.3 bundle signing (`cosign signing-config create --out cfg.json` + `cosign sign-blob --key <pem> --signing-config cfg.json --bundle <f>.cosign.bundle <f>` and `cosign verify-blob --key <pub> --bundle <f>.cosign.bundle --insecure-ignore-tlog=true <f>`).
+  - `zizmor v1.33.1` (SHA-256 verified): offline GitHub Actions auditor (`zizmor --offline --no-online-audits <workflow>`).
+- AI/Contracts/OCR: `deepeval`, `pact-python`, `pypdf`, `pillow`, `pytesseract`, `tesseract-ocr`.
+
+## Air-Gapped Invocation Template
+```bash
+docker run --rm --restart=no --network none --read-only \
+  --cap-drop=ALL --security-opt=no-new-privileges:true \
+  --tmpfs /tmp:rw,exec,nosuid,nodev -u "$(id -u):$(id -g)" \
+  -e HOME=/tmp -e COVERAGE_FILE=/tmp/.coverage \
+  -v "$(pwd):/app:ro" -w /app sinfallas/base-python-uv:3.15 <cmd>
+```
+
+## Build & Offline Lab Wrapper (`./build.sh`)
+- `./build.sh --check` — `docker buildx bake --check` + offline `trivy config` (`exit 0` clean / `1` error).
+- `./build.sh --validate-only 3.15` — builds host arch, runs trimodal offline lab (`virgin` empty SQL / `nominal` `example/` + safe SQL + cosign sign+verify / `degraded` `negative_fixtures/` + bad SQL + tampered cosign) + Trivy `HIGH/CRITICAL = 0`.
+- `./build.sh --local 3.15` — validates and tags local `:3.15` + `:latest` without pushing.
+- `./build.sh --arm64-check` — builds & validates `linux/arm64` without pushing.
+- `./build.sh 3.15` — operator-only multi-arch release push (AI agents MUST NEVER invoke push).
+
+## Governance & Human Docs
+- Human docs: `README.md` (EN canonical), `README.es.md` (ES 1:1 mirror).
+- Fleet contract: registered as `python-uv-3.15` in `qa-11x-fleet-sync/fleet-manifest.json` (`group: "qa-11x"`).

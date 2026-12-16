@@ -1,5 +1,7 @@
 # sinfallas/base-python-uv
 
+> 🌐 **Language / Idioma:** **English (Canonical)** | [Español (`README.es.md`)](README.es.md) | [AI Agents (`llms.txt`)](llms.txt)
+
 [![Docker Pulls](https://img.shields.io/docker/pulls/sinfallas/base-python-uv?style=flat&logo=docker&color=blue)](https://hub.docker.com/r/sinfallas/base-python-uv)
 [![Image Size](https://img.shields.io/docker/image-size/sinfallas/base-python-uv/latest?style=flat&logo=docker)](https://hub.docker.com/r/sinfallas/base-python-uv)
 [![Multi-Arch](https://img.shields.io/badge/Arch-linux%2Famd64%20%7C%20linux%2Farm64-informational)](https://hub.docker.com/r/sinfallas/base-python-uv)
