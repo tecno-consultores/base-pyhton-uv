@@ -48,6 +48,27 @@ def test_preinstalled_tooling_imports_and_cli() -> None:
         text=True,
     )
     assert cdx_res.stdout.strip() != ""
+    squawk_res = subprocess.run(
+        ["squawk", "--version"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "squawk" in squawk_res.stdout.lower()
+    cosign_res = subprocess.run(
+        ["cosign", "version"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert cosign_res.stdout.strip() != ""
+    zizmor_res = subprocess.run(
+        ["zizmor", "--version"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "zizmor" in zizmor_res.stdout.lower()
     if sys.version_info < (3, 16):
         assert importlib.import_module("deepeval") is not None
         assert importlib.import_module("pact") is not None

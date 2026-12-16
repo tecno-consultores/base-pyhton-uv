@@ -223,6 +223,9 @@ validar_imagen() {
       pyrefly --version >/dev/null
       cyclonedx-py --version >/dev/null
       pytest --version >/dev/null
+      squawk --version >/dev/null
+      cosign version >/dev/null
+      zizmor --version >/dev/null
     '
 
   docker run --rm --restart=no --network none --read-only \
@@ -273,6 +276,42 @@ validar_imagen() {
         echo "ERROR: ruff no falló con bad_style.py" >&2
         exit 1
       fi
+      # Offline Wave 5 probes: squawk PG17, cosign v3 offline detached bundle, zizmor offline
+      mkdir -p /tmp/w5-smoke
+      printf "CREATE INDEX idx_users_email ON users (email);\n" > /tmp/w5-smoke/bad.sql
+      printf "SET lock_timeout = '\''5s'\'';\nSET statement_timeout = '\''30s'\'';\nCREATE INDEX CONCURRENTLY IF NOT EXISTS idx_users_email ON users (email);\n" > /tmp/w5-smoke/good.sql
+      if squawk --pg-version 17 --reporter json /tmp/w5-smoke/bad.sql >/tmp/w5-smoke/bad.json 2>&1; then
+        echo "ERROR: squawk no detectó CREATE INDEX sin CONCURRENTLY" >&2
+        exit 1
+      fi
+      grep -q "require-concurrent-index-creation" /tmp/w5-smoke/bad.json
+      squawk --pg-version 17 --reporter json /tmp/w5-smoke/good.sql >/tmp/w5-smoke/good.json
+      (
+        cd /tmp/w5-smoke
+        COSIGN_PASSWORD="" cosign generate-key-pair >/dev/null 2>&1
+        cosign signing-config create --out signing_config.json >/dev/null 2>&1
+        printf "{\"ok\":true}\n" > artifact.json
+        COSIGN_PASSWORD="" cosign sign-blob \
+          --key cosign.key \
+          --signing-config signing_config.json \
+          --bundle artifact.json.cosign.bundle \
+          artifact.json >/dev/null
+        cosign verify-blob \
+          --key cosign.pub \
+          --bundle artifact.json.cosign.bundle \
+          --insecure-ignore-tlog=true \
+          artifact.json >/dev/null
+        printf "{\"ok\":false}\n" > tampered.json
+        if cosign verify-blob \
+          --key cosign.pub \
+          --bundle artifact.json.cosign.bundle \
+          --insecure-ignore-tlog=true \
+          tampered.json >/dev/null 2>&1; then
+          echo "ERROR: cosign verify-blob aceptó un artefacto alterado" >&2
+          exit 1
+        fi
+      )
+      zizmor --version >/dev/null
     '
 
   printf '\033[1;33m==> Auditando %s con Trivy image (HIGH/CRITICAL = 0)...\033[0m\n' "$test_tag"

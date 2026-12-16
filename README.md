@@ -25,7 +25,7 @@ Note: The canonical Docker Hub image name is `sinfallas/base-python-uv`, while t
 ## 3. Preinstalled Toolchain and Packages
 
 * **OS Packages:** `gnupg`, `build-essential`, `gettext`, `ca-certificates`, `curl`, `git`, `zip`, `unzip`, `wget`, `nano`, `tesseract-ocr`.
-* **Fast Rust Binaries:** `uv`, `uvx` (`ghcr.io/astral-sh/uv`), `ruff` (`ghcr.io/astral-sh/ruff`), `pyrefly`.
+* **Fast Rust & Go Security Binaries:** `uv`, `uvx` (`ghcr.io/astral-sh/uv`), `ruff` (`ghcr.io/astral-sh/ruff`), `pyrefly`, `squawk` (PostgreSQL 17 zero-downtime migration linter), `cosign` (offline detached `.cosign.bundle` signing/verification), `zizmor` (offline GitHub Actions security auditor).
 * **QA & Security Python Tooling:** `pytest`, `pytest-cov`, `pytest-asyncio`, `mypy`, `pyrefly`, `bandit`, `radon`, `mutmut`, `pip-audit`, `cyclonedx-bom` (`cyclonedx-py`).
 * **Contracts, AI & OCR/PDF:** `deepeval` (`python < 3.16`), `pact-python` (`python < 3.16`), `pypdf`, `pillow`, `pytesseract`.
 * **Packaging Core (Debundled):** `pip>=26.3`, `setuptools>=82`, `wheel`, `dependency-groups`, `distlib`, `pyproject-hooks`, `resolvelib`.
@@ -41,7 +41,7 @@ Note: The canonical Docker Hub image name is `sinfallas/base-python-uv`, while t
 | `UV_COMPILE_BYTECODE` / `UV_LINK_MODE` | `1` / `copy` | Deterministic virtualenvs across bind mounts |
 | `PYTHONDONTWRITEBYTECODE` / `PYTHONUNBUFFERED` | `1` / `1` | Clean workspaces and unbuffered CI logs |
 | `DEEPEVAL_TELEMETRY_OPT_OUT` | `YES` | Disables telemetry by default |
-| `HEALTHCHECK` | `python3`, `uv`, `ruff`, `pyrefly`, `cyclonedx-py`, `pytest` `--version` | Interval `30s`, timeout `10s`, retries `3` |
+| `HEALTHCHECK` | `python3`, `uv`, `ruff`, `pyrefly`, `cyclonedx-py`, `pytest`, `squawk`, `cosign`, `zizmor` | Interval `30s`, timeout `10s`, retries `3` |
 
 ## 5. Quickstart (`docker run` and `docker-compose.yml`)
 
