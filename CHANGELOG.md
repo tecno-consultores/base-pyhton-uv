@@ -4,7 +4,12 @@ All notable changes to `sinfallas/base-python-uv` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - 2026-12-18
+## [Unreleased] - 2026-12-25
+
+### Changed
+- Bumped SHA-256 verified `squawk` `v2.75.0` → `v2.77.0` (`amd64`/`arm64`) and `cosign` `v3.1.6` → `v3.1.7` (with `golang.org/x/net@v0.65.0` and `github.com/klauspost/compress@v1.21.0`) in `Dockerfile` and `llms.txt`.
+
+## [2026-12-18]
 
 ### Changed
 - Rebuilt full multi-architecture matrix (`3.11`, `3.12`, `3.13`, `3.14`, `3.15`, `latest`) bringing Wave 5 security binaries (`squawk`, `cosign`, `zizmor`) plus updated `uv` (`0.14.0`) and `ruff` (`0.17.8`) to all Python tags.
